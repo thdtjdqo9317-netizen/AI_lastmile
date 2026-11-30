@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쿠팡 PBL [문제 2] 라스트마일 배송 지연</title>
+<style>
+:root{
+  --bg:#ffffff;      /* 배경 흰색 */
+  --soft:#f6f7fb;    /* 카드·영역 연한 회색 */
+  --line:#e3e6ee;    /* 테두리 */
+  --tx:#1f2533;      /* 본문 글자 */
+  --mu:#6b7385;      /* 흐린 글자 */
+  --brown:#7d3b1f; --red:#e52528; --orange:#f5a623; --green:#5ab031; --blue:#2f8fd8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;background:var(--bg)}
+body{font-family:"Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--tx);word-break:keep-all}
+body.locked{overflow:hidden}
+
+/* ---------- 5색 띠 ---------- */
+.stripe{position:fixed;left:0;right:0;height:8px;display:flex;z-index:30}
+.stripe.top{top:0}.stripe.bot{bottom:0}
+.stripe i{flex:1}
+.stripe i:nth-child(1){background:var(--brown)}.stripe i:nth-child(2){background:var(--red)}
+.stripe i:nth-child(3){background:var(--orange)}.stripe i:nth-child(4){background:var(--green)}
+.stripe i:nth-child(5){background:var(--blue)}
+
+/* ---------- 입장 화면 ---------- */
+#enter{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 20px;text-align:center;transition:opacity .6s ease}
+#enter.out{opacity:0;pointer-events:none}
+#enter .art{width:min(520px,90vw);height:auto}
+#enter h1{font-size:34px;font-weight:900;line-height:1.3}
+.subtitle{color:var(--red);font-weight:800}
+#enter .subtitle{font-size:24px}
+#enterBtn{margin-top:10px;font:inherit;font-size:22px;font-weight:800;color:#fff;background:var(--red);border:0;border-radius:999px;padding:14px 40px;cursor:pointer;box-shadow:0 8px 20px rgba(229,37,40,.28);animation:breathe 1.8s ease-in-out infinite}
+#enterBtn:hover{background:#cc1d20}
+#enterBtn:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+@keyframes breathe{50%{transform:scale(1.06)}}
+.hint{font-size:16px;color:var(--mu)}
+
+/* 입장 화면 그림 애니메이션 */
+.float{animation:float 3.6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-12px)}}
+.flame{transform-box:fill-box;transform-origin:50% 0;animation:flame .35s ease-in-out infinite alternate}
+@keyframes flame{to{transform:scaleY(.78)}}
+.twinkle{transform-box:fill-box;transform-origin:center;animation:twinkle 2.4s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.25;transform:scale(.6)}}
+.driveIn{animation:driveIn 2.2s .3s cubic-bezier(.2,.7,.3,1) both}
+@keyframes driveIn{from{transform:translateX(260px)}}
+
+/* ---------- 홈 화면 ---------- */
+#home{max-width:1080px;margin:0 auto;padding:48px 28px 64px;text-align:center}
+.hero{width:100%;max-width:900px;height:auto;display:block;margin:0 auto}
+#home h1{font-size:40px;font-weight:900;line-height:1.3;margin-top:18px}
+#home .subtitle{font-size:26px;margin-top:8px}
+.info{margin-top:14px;font-size:17px;color:var(--mu)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:36px;text-align:left}
+.card{position:relative;display:flex;gap:18px;align-items:flex-start;padding:28px 26px 26px;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--red)}
+.card.blue::before{background:var(--blue)}
+.card:hover,.card:focus-visible{transform:translateY(-4px);border-color:var(--red);box-shadow:0 12px 28px rgba(31,37,51,.1);outline:none}
+.card .ico{flex:none;width:58px;height:58px;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center}
+.card .ico svg{width:34px;height:34px}
+.card .lab{font-size:18px;font-weight:900;color:var(--red)}
+.card .desc{margin-top:6px;font-size:20px;font-weight:700;line-height:1.45}
+
+/* 음악 버튼 */
+#bgmBtn{position:fixed;top:20px;right:20px;z-index:10;font:inherit;font-size:15px;font-weight:700;color:var(--tx);background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;cursor:pointer;box-shadow:0 2px 8px rgba(31,37,51,.06)}
+#bgmBtn:hover{border-color:var(--mu)}
+#bgmBtn.off{color:var(--mu);text-decoration:line-through}
+
+/* 홈 등장: 그림 → 제목 → 부제 → 제출자 → 카드 */
+.rise{opacity:0}
+body.entered .rise{animation:rise .6s var(--d,0s) ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.truckStop{transform:translateX(-520px)}
+body.entered .truckStop{animation:truckStop 2s .3s cubic-bezier(.2,.7,.3,1) both}
+@keyframes truckStop{from{transform:translateX(-520px)}to{transform:none}}
+.hand{transform-box:view-box;transform-origin:760px 92px;animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- 휴대폰 ---------- */
+@media (max-width:768px){
+  #enter h1{font-size:24px}
+  #enter .subtitle{font-size:19px}
+  #enterBtn{font-size:19px;padding:12px 32px}
+  .hint{font-size:14px}
+  #home{padding:56px 18px 48px}
+  #home h1{font-size:26px}
+  #home .subtitle{font-size:19px}
+  .info{font-size:14px}
+  .cards{grid-template-columns:1fr;gap:16px;margin-top:26px}
+  .card{padding:22px 18px 20px;gap:14px}
+  .card .ico{width:48px;height:48px}
+  .card .ico svg{width:28px;height:28px}
+  .card .lab{font-size:16px}
+  .card .desc{font-size:17px}
+  #bgmBtn{top:14px;right:12px;font-size:13px;padding:6px 12px}
+}
+
+/* ---------- 움직임 줄이기 ---------- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .rise{opacity:1}
+  .truckStop{transform:none}
+}
+</style>
+</head>
+<body class="locked">
+<div class="stripe top" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<div class="stripe bot" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+<!-- ========== 입장 화면 ========== -->
+<section id="enter">
+  <svg class="art" viewBox="0 0 520 360" aria-hidden="true">
+    <circle cx="260" cy="165" r="132" fill="#fdecec"/>
+    <!-- 반짝이는 점 -->
+    <circle class="twinkle" cx="92" cy="70" r="7" fill="#f5a623"/>
+    <circle class="twinkle" style="animation-delay:.6s" cx="430" cy="58" r="6" fill="#2f8fd8"/>
+    <circle class="twinkle" style="animation-delay:1.2s" cx="458" cy="178" r="5" fill="#5ab031"/>
+    <circle class="twinkle" style="animation-delay:.9s" cx="66" cy="182" r="5" fill="#e52528"/>
+    <circle class="twinkle" style="animation-delay:1.6s" cx="372" cy="22" r="4" fill="#7d3b1f"/>
+    <circle class="twinkle" style="animation-delay:.3s" cx="150" cy="24" r="4" fill="#5ab031"/>
+    <!-- 로켓 -->
+    <g class="float">
+      <g transform="translate(262 158) rotate(38)">
+        <g class="flame"><path d="M-17 60 Q0 132 17 60 Z" fill="#f5a623"/><path d="M-9 60 Q0 104 9 60 Z" fill="#e52528"/></g>
+        <path d="M-28 18 L-60 66 L-28 56 Z" fill="#e52528"/>
+        <path d="M28 18 L60 66 L28 56 Z" fill="#e52528"/>
+        <path d="M0 -98 C36 -62 36 -12 30 60 L-30 60 C-36 -12 -36 -62 0 -98 Z" fill="#fff" stroke="#2f8fd8" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M-21 -54 C-12 -64 12 -64 21 -54" fill="none" stroke="#2f8fd8" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="0" cy="-16" r="16" fill="#d8ecfb" stroke="#2f8fd8" stroke-width="5"/>
+        <rect x="-5" y="26" width="10" height="40" rx="4" fill="#e52528"/>
+      </g>
+    </g>
+    <!-- 도로 -->
+    <line x1="10" y1="336" x2="510" y2="336" stroke="#e3e6ee" stroke-width="4" stroke-linecap="round"/>
+    <line x1="280" y1="348" x2="510" y2="348" stroke="#e3e6ee" stroke-width="3" stroke-dasharray="14 12"/>
+    <!-- 택배 상자 3개 -->
+    <g>
+      <rect x="40" y="280" width="58" height="54" rx="4" fill="#c58b5a"/>
+      <rect x="64" y="280" width="10" height="54" fill="#f3dcc2"/>
+      <rect x="104" y="288" width="50" height="46" rx="4" fill="#e52528"/>
+      <rect x="124" y="288" width="10" height="46" fill="#f7b3b4"/>
+      <rect x="60" y="232" width="52" height="48" rx="4" fill="#a8693f"/>
+      <rect x="81" y="232" width="10" height="48" fill="#e8c7a6"/>
+    </g>
+    <!-- 배송 트럭 -->
+    <g class="driveIn">
+      <g transform="translate(318 250)">
+        <rect x="0" y="0" width="110" height="64" rx="6" fill="#2f8fd8"/>
+        <rect x="12" y="14" width="60" height="7" rx="3" fill="#fff" opacity=".8"/>
+        <rect x="12" y="28" width="38" height="6" rx="3" fill="#fff" opacity=".55"/>
+        <path d="M110 18 H146 L172 44 V64 H110 Z" fill="#e52528"/>
+        <path d="M120 26 H142 L158 42 H120 Z" fill="#fdecec"/>
+        <circle cx="34" cy="70" r="13" fill="#1f2533"/><circle cx="34" cy="70" r="5" fill="#e3e6ee"/>
+        <circle cx="144" cy="70" r="13" fill="#1f2533"/><circle cx="144" cy="70" r="5" fill="#e3e6ee"/>
+      </g>
+    </g>
+  </svg>
+  <h1>쿠팡 PBL [문제 2] 라스트마일 배송 지연</h1>
+  <p class="subtitle">무엇이 만들고 어떻게 막을까?</p>
+  <button id="enterBtn" type="button">▶ 입장하기</button>
+  <p class="hint">클릭하면 배경음악과 함께 시작합니다</p>
+</section>
+
+<!-- ========== 홈 화면 ========== -->
+<button id="bgmBtn" type="button">♪ 음악 켬</button>
+<main id="home">
+  <svg class="hero rise" style="--d:0s" viewBox="0 0 900 200" aria-hidden="true">
+    <!-- 도로 -->
+    <rect x="0" y="168" width="900" height="8" rx="4" fill="#e3e6ee"/>
+    <line x1="0" y1="190" x2="900" y2="190" stroke="#e3e6ee" stroke-width="3" stroke-dasharray="18 14"/>
+    <!-- 택배 상자 더미 -->
+    <rect x="40" y="114" width="58" height="54" rx="4" fill="#c58b5a"/><rect x="64" y="114" width="10" height="54" fill="#f3dcc2"/>
+    <rect x="104" y="122" width="50" height="46" rx="4" fill="#e52528"/><rect x="124" y="122" width="10" height="46" fill="#f7b3b4"/>
+    <rect x="62" y="68" width="50" height="46" rx="4" fill="#a8693f"/><rect x="82" y="68" width="10" height="46" fill="#e8c7a6"/>
+    <!-- 시계 -->
+    <circle cx="760" cy="92" r="48" fill="#fff" stroke="#e52528" stroke-width="7"/>
+    <g stroke="#1f2533" stroke-width="4" stroke-linecap="round"><line x1="760" y1="52" x2="760" y2="58"/><line x1="800" y1="92" x2="794" y2="92"/><line x1="760" y1="132" x2="760" y2="126"/><line x1="720" y1="92" x2="726" y2="92"/></g>
+    <line x1="760" y1="92" x2="782" y2="102" stroke="#1f2533" stroke-width="5" stroke-linecap="round"/>
+    <line class="hand" x1="760" y1="92" x2="760" y2="60" stroke="#e52528" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="760" cy="92" r="5" fill="#e52528"/>
+    <!-- 배송 트럭 (왼쪽에서 들어와 멈춤) -->
+    <g class="truckStop">
+      <g transform="translate(360 92)">
+        <rect x="0" y="0" width="120" height="66" rx="6" fill="#2f8fd8"/>
+        <rect x="14" y="14" width="64" height="7" rx="3" fill="#fff" opacity=".8"/>
+        <rect x="14" y="28" width="40" height="6" rx="3" fill="#fff" opacity=".55"/>
+        <path d="M120 18 H158 L186 46 V66 H120 Z" fill="#e52528"/>
+        <path d="M130 26 H154 L171 43 H130 Z" fill="#fdecec"/>
+        <circle cx="36" cy="72" r="13" fill="#1f2533"/><circle cx="36" cy="72" r="5" fill="#e3e6ee"/>
+        <circle cx="156" cy="72" r="13" fill="#1f2533"/><circle cx="156" cy="72" r="5" fill="#e3e6ee"/>
+      </g>
+    </g>
+  </svg>
+  <h1 class="rise" style="--d:.15s">쿠팡 PBL [문제 2] 라스트마일 배송 지연</h1>
+  <p class="subtitle rise" style="--d:.3s">무엇이 만들고 어떻게 막을까?</p>
+  <p class="info rise" style="--d:.45s">AI스마트워크 · 한림대학교 융합관광경영전공 · 20216619 송성배</p>
+  <div class="cards">
+    <a class="card rise" style="--d:.6s" href="./ebook.html">
+      <span class="ico"><svg viewBox="0 0 48 48" fill="none" stroke="#e52528" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M24 12C19 8 12 8 5 9v29c7-1 14-1 19 3 5-4 12-4 19-3V9c-7-1-14-1-19 3z"/><path d="M24 12v29"/></svg></span>
+      <span><span class="lab">[전자책]</span><span class="desc" style="display:block">로켓배송 라스트마일 지연 원인 분석 및 개선 방안</span></span>
+    </a>
+    <a class="card blue rise" style="--d:.75s" href="./motioneffect.html">
+      <span class="ico"><svg viewBox="0 0 48 48" fill="none" stroke="#2f8fd8" stroke-width="3" stroke-linejoin="round"><circle cx="24" cy="24" r="18"/><path d="M20 16l12 8-12 8z" fill="#2f8fd8"/></svg></span>
+      <span><span class="lab">[모션이펙트]</span><span class="desc" style="display:block">문제 설명과 분석보고서 기반 해결 방안 · 9장면 · 약 3분</span></span>
+    </a>
+  </div>
+</main>
+
+<script src="./bgm.js"></script>
+<script>
+(function () {
+  var enter = document.getElementById('enter'), btn = document.getElementById('bgmBtn');
+  function ui() {
+    var on = window.BGM && BGM.isOn();
+    btn.textContent = on ? '♪ 음악 켬' : '♪ 음악 끔';
+    btn.classList.toggle('off', !on);
+  }
+  btn.onclick = function () { if (window.BGM) BGM.toggle(); ui(); };
+  document.getElementById('enterBtn').onclick = function () {
+    if (window.BGM && BGM.isOn()) BGM.start();   // 음악을 꺼 둔 사람은 꺼진 상태 유지
+    enter.classList.add('out');
+    document.body.classList.remove('locked');
+    document.body.classList.add('entered');
+    setTimeout(function () { enter.remove(); }, 650);
+  };
+  ui();
+})();
+</script>
+</body>
+</html>
