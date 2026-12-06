@@ -2,233 +2,405 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>쿠팡 PBL [문제 2] 라스트마일 배송 지연</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>라스트마일 배송 지연 — 원인 분석과 선제 대응 방안</title>
+<meta name="description" content="AI스마트워크 쿠팡 PBL 문제 2 · 라스트마일 배송 지연 원인 분석과 선제 대응 방안 · 융합관광경영 20216619 송성배">
 <style>
-:root{
-  --bg:#ffffff;      /* 배경 흰색 */
-  --soft:#f6f7fb;    /* 카드·영역 연한 회색 */
-  --line:#e3e6ee;    /* 테두리 */
-  --tx:#1f2533;      /* 본문 글자 */
-  --mu:#6b7385;      /* 흐린 글자 */
-  --brown:#7d3b1f; --red:#e52528; --orange:#f5a623; --green:#5ab031; --blue:#2f8fd8;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{min-height:100%;background:var(--bg)}
-body{font-family:"Pretendard","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:var(--tx);word-break:keep-all}
-body.locked{overflow:hidden}
+  :root {
+    --navy: #0b1a30; --navy2: #12284a; --card: rgba(255,255,255,.06); --line: rgba(255,255,255,.12);
+    --text: #eef3fa; --muted: #a9bad0; --coral: #ff6b5b; --gold: #f2c94c; --blue: #5aa9f5; --green: #6fd39a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body { font-family: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; background: var(--navy); color: var(--text);
+         line-height: 1.6; word-break: keep-all; overflow-x: hidden; }
+  a { color: inherit; }
+  #sky { position: fixed; inset: 0; z-index: -1; background: radial-gradient(ellipse at 50% -10%, #1d3c6b 0%, #0f2240 45%, #08121f 100%); }
+  #sky i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; animation: tw 4s ease-in-out infinite; }
+  @keyframes tw { 50% { opacity: .15; } }
 
-/* ---------- 5색 띠 ---------- */
-.stripe{position:fixed;left:0;right:0;height:8px;display:flex;z-index:30}
-.stripe.top{top:0}.stripe.bot{bottom:0}
-.stripe i{flex:1}
-.stripe i:nth-child(1){background:var(--brown)}.stripe i:nth-child(2){background:var(--red)}
-.stripe i:nth-child(3){background:var(--orange)}.stripe i:nth-child(4){background:var(--green)}
-.stripe i:nth-child(5){background:var(--blue)}
+  /* ---------- 상단 메뉴 ---------- */
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: flex; align-items: center; gap: 6px;
+        padding: 12px 28px; transition: background .3s, box-shadow .3s; }
+  nav.solid { background: rgba(8, 18, 33, .88); backdrop-filter: blur(10px); box-shadow: 0 1px 0 var(--line); }
+  nav .brand { font-weight: 800; font-size: 17px; text-decoration: none; margin-right: auto; display: flex; align-items: center; gap: 8px; }
+  nav .brand b { color: var(--coral); }
+  nav a.m { text-decoration: none; font-size: 15px; padding: 7px 12px; border-radius: 8px; color: var(--muted); transition: .2s; }
+  nav a.m:hover { color: #fff; background: rgba(255,255,255,.08); }
+  nav a.m.go { color: #fff; font-weight: 700; }
+  nav a.m.go.book { background: rgba(90,169,245,.18); }
+  nav a.m.go.video { background: rgba(255,107,91,.2); }
+  nav a.m.go:hover { filter: brightness(1.25); }
+  #music { margin-left: 6px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: #fff; font: inherit; font-size: 14px;
+           padding: 7px 12px; border-radius: 999px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  #music:hover { background: rgba(255,255,255,.14); }
+  #music .eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
+  #music .eq span { width: 3px; background: var(--gold); border-radius: 1px; height: 4px; }
+  #music.on .eq span { animation: eq 1s ease-in-out infinite; }
+  #music.on .eq span:nth-child(2) { animation-delay: -.3s; } #music.on .eq span:nth-child(3) { animation-delay: -.6s; }
+  @keyframes eq { 50% { height: 12px; } }
 
-/* ---------- 입장 화면 ---------- */
-#enter{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 20px;text-align:center;transition:opacity .6s ease}
-#enter.out{opacity:0;pointer-events:none}
-#enter .art{width:min(520px,90vw);height:auto}
-#enter h1{font-size:34px;font-weight:900;line-height:1.3}
-.subtitle{color:var(--red);font-weight:800}
-#enter .subtitle{font-size:24px}
-#enterBtn{margin-top:10px;font:inherit;font-size:22px;font-weight:800;color:#fff;background:var(--red);border:0;border-radius:999px;padding:14px 40px;cursor:pointer;box-shadow:0 8px 20px rgba(229,37,40,.28);animation:breathe 1.8s ease-in-out infinite}
-#enterBtn:hover{background:#cc1d20}
-#enterBtn:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
-@keyframes breathe{50%{transform:scale(1.06)}}
-.hint{font-size:16px;color:var(--mu)}
+  /* ---------- 표지 ---------- */
+  #hero { position: relative; min-height: 100vh; display: flex; align-items: center; padding: 110px 8vw 80px; overflow: hidden; }
+  #hero .bg { position: absolute; inset: 0; background: url(assets/cover.jpg) center 80% / cover no-repeat; z-index: -1; }
+  #hero .bg::after { content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(8,18,33,.94) 0%, rgba(8,18,33,.8) 50%, rgba(8,18,33,.25) 100%), linear-gradient(0deg, var(--navy) 0%, transparent 25%); }
+  .hero-in { max-width: 680px; }
+  .tag { display: inline-block; color: #ff8a7a; font-weight: 700; font-size: 15px; letter-spacing: .5px; margin-bottom: 18px; }
+  h1 { font-size: clamp(38px, 5.4vw, 66px); line-height: 1.18; font-weight: 900; letter-spacing: -1px; }
+  h1 em { font-style: normal; color: var(--coral); }
+  .sub { color: #c9d8ea; font-size: clamp(16px, 1.6vw, 19px); margin-top: 18px; }
+  .who { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+  .who div { background: rgba(255,255,255,.08); border: 1px solid var(--line); border-radius: 12px; padding: 10px 18px; }
+  .who small { display: block; color: var(--muted); font-size: 12px; }
+  .who b { font-size: 18px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 38px; }
+  .cta a { text-decoration: none; display: flex; align-items: center; gap: 14px; padding: 16px 24px 16px 18px; border-radius: 16px; font-weight: 800; font-size: 19px;
+           transition: transform .2s, box-shadow .2s; }
+  .cta a:hover { transform: translateY(-3px); }
+  .cta a .ic { font-size: 30px; }
+  .cta a small { display: block; font-weight: 500; font-size: 13px; opacity: .85; }
+  .cta .book { background: #f4f7fb; color: #0f2440; box-shadow: 0 10px 30px rgba(90,169,245,.25); }
+  .cta .video { background: var(--coral); color: #fff; box-shadow: 0 10px 30px rgba(255,107,91,.35); }
+  .scroll-hint { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); color: var(--muted); font-size: 13px; text-align: center; text-decoration: none; }
+  .scroll-hint::after { content: ''; display: block; width: 10px; height: 10px; margin: 6px auto 0; border-right: 2px solid; border-bottom: 2px solid; transform: rotate(45deg); animation: bob 1.6s infinite; }
+  @keyframes bob { 50% { translate: 0 5px; } }
 
-/* 입장 화면 그림 애니메이션 */
-.float{animation:float 3.6s ease-in-out infinite}
-@keyframes float{50%{transform:translateY(-12px)}}
-.flame{transform-box:fill-box;transform-origin:50% 0;animation:flame .35s ease-in-out infinite alternate}
-@keyframes flame{to{transform:scaleY(.78)}}
-.twinkle{transform-box:fill-box;transform-origin:center;animation:twinkle 2.4s ease-in-out infinite}
-@keyframes twinkle{50%{opacity:.25;transform:scale(.6)}}
-.driveIn{animation:driveIn 2.2s .3s cubic-bezier(.2,.7,.3,1) both}
-@keyframes driveIn{from{transform:translateX(260px)}}
+  /* ---------- 공통 섹션 ---------- */
+  section.sec { max-width: 1120px; margin: 0 auto; padding: 100px 28px 40px; }
+  .eyebrow { color: var(--coral); font-weight: 800; font-size: 14px; letter-spacing: 1px; }
+  h2 { font-size: clamp(28px, 3.4vw, 40px); font-weight: 900; margin: 6px 0 12px; letter-spacing: -.5px; }
+  .lead { color: var(--muted); font-size: 17px; max-width: 760px; }
+  .grid { display: grid; gap: 18px; margin-top: 34px; }
+  .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px; }
+  .card h3 { font-size: 19px; margin-bottom: 6px; }
+  .card p { color: var(--muted); font-size: 15px; }
+  .big { font-weight: 900; line-height: 1.05; letter-spacing: -1px; }
+  .coral { color: var(--coral); } .gold { color: var(--gold); } .blue { color: var(--blue); } .green { color: var(--green); }
+  .reveal { opacity: 0; transform: translateY(26px); transition: opacity .8s ease, transform .8s ease; }
+  .reveal.in { opacity: 1; transform: none; }
 
-/* ---------- 홈 화면 ---------- */
-#home{max-width:1080px;margin:0 auto;padding:48px 28px 64px;text-align:center}
-.hero{width:100%;max-width:900px;height:auto;display:block;margin:0 auto}
-#home h1{font-size:40px;font-weight:900;line-height:1.3;margin-top:18px}
-#home .subtitle{font-size:26px;margin-top:8px}
-.info{margin-top:14px;font-size:17px;color:var(--mu)}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:36px;text-align:left}
-.card{position:relative;display:flex;gap:18px;align-items:flex-start;padding:28px 26px 26px;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;color:inherit;text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
-.card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--red)}
-.card.blue::before{background:var(--blue)}
-.card:hover,.card:focus-visible{transform:translateY(-4px);border-color:var(--red);box-shadow:0 12px 28px rgba(31,37,51,.1);outline:none}
-.card .ico{flex:none;width:58px;height:58px;border-radius:14px;background:var(--soft);display:flex;align-items:center;justify-content:center}
-.card .ico svg{width:34px;height:34px}
-.card .lab{font-size:18px;font-weight:900;color:var(--red)}
-.card .desc{margin-top:6px;font-size:20px;font-weight:700;line-height:1.45}
+  /* 문제 */
+  .kpi .big { font-size: 84px; }
+  .bars { display: flex; flex-direction: column; gap: 11px; }
+  .bar { display: grid; grid-template-columns: 96px 1fr 58px; align-items: center; gap: 12px; font-size: 15px; }
+  .bar .tr { display: block; height: 16px; background: rgba(255,255,255,.07); border-radius: 8px; overflow: hidden; }
+  .bar .fill { display: block; height: 100%; width: 0; border-radius: 8px; background: var(--blue); transition: width 1.4s cubic-bezier(.2,.8,.2,1); }
+  .bar .fill.hot { background: var(--coral); }
+  .bar b { text-align: right; }
 
-/* 음악 버튼 */
-#bgmBtn{position:fixed;top:20px;right:20px;z-index:10;font:inherit;font-size:15px;font-weight:700;color:var(--tx);background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;cursor:pointer;box-shadow:0 2px 8px rgba(31,37,51,.06)}
-#bgmBtn:hover{border-color:var(--mu)}
-#bgmBtn.off{color:var(--mu);text-decoration:line-through}
+  /* 분석 */
+  .rank { list-style: none; display: flex; flex-direction: column; gap: 10px; counter-reset: r; }
+  .rank li { counter-increment: r; display: flex; align-items: center; gap: 12px; font-size: 16px; }
+  .rank li::before { content: counter(r); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px;
+                     background: rgba(255,255,255,.1); }
+  .rank li:first-child { color: var(--gold); font-weight: 800; }
+  .rank li:first-child::before { background: var(--gold); color: #0f2440; }
+  .vs { display: flex; align-items: flex-end; gap: 26px; height: 170px; margin-top: 14px; }
+  .vs div { flex: 1; text-align: center; }
+  .vs .col { width: 100%; max-width: 90px; margin: 6px auto 0; border-radius: 8px 8px 0 0; height: 0; transition: height 1.3s cubic-bezier(.2,.8,.2,1); }
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--line);
+          font-size: 15px; margin: 4px 6px 0 0; }
+  .chip b { color: var(--coral); }
+  .myth { position: relative; overflow: hidden; }
+  .myth .q { font-size: 22px; font-weight: 800; color: var(--muted); text-decoration: line-through; text-decoration-color: var(--coral); text-decoration-thickness: 3px; }
+  .myth .a { font-size: 26px; font-weight: 900; margin-top: 8px; }
+  .loss .big { font-size: 46px; }
+  .stars { color: var(--gold); font-size: 22px; letter-spacing: 2px; }
 
-/* 홈 등장: 그림 → 제목 → 부제 → 제출자 → 카드 */
-.rise{opacity:0}
-body.entered .rise{animation:rise .6s var(--d,0s) ease-out both}
-@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
-.truckStop{transform:translateX(-520px)}
-body.entered .truckStop{animation:truckStop 2s .3s cubic-bezier(.2,.7,.3,1) both}
-@keyframes truckStop{from{transform:translateX(-520px)}to{transform:none}}
-.hand{transform-box:view-box;transform-origin:760px 92px;animation:spin 6s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
+  /* 해결 */
+  .sol { background: linear-gradient(160deg, #f7f9fc, #dfe8f3); color: #0f2440; border: 0; display: flex; flex-direction: column; }
+  .sol .n { color: #e04f3f; font-weight: 900; font-size: 15px; }
+  .sol .ic { font-size: 38px; margin: 8px 0 4px; }
+  .sol h3 { font-size: 19px; }
+  .sol p { color: #4a5d75; margin-top: 6px; }
+  .sol .eff { margin-top: auto; padding-top: 14px; border-top: 1px solid rgba(15,36,64,.12); color: #1f8a5a; font-weight: 900; font-size: 22px; }
+  .sol .eff small { font-size: 13px; color: #6a7c92; font-weight: 600; margin-left: 4px; }
+  .result { display: grid; grid-template-columns: 1.1fr 1fr; gap: 30px; align-items: center; margin-top: 22px;
+            background: linear-gradient(120deg, rgba(111,211,154,.14), rgba(90,169,245,.08)); border: 1px solid rgba(111,211,154,.35); }
+  .result .big { font-size: 64px; }
+  .arrow { color: var(--muted); font-size: 40px; margin: 0 10px; }
 
-/* ---------- 휴대폰 ---------- */
-@media (max-width:768px){
-  #enter h1{font-size:24px}
-  #enter .subtitle{font-size:19px}
-  #enterBtn{font-size:19px;padding:12px 32px}
-  .hint{font-size:14px}
-  #home{padding:56px 18px 48px}
-  #home h1{font-size:26px}
-  #home .subtitle{font-size:19px}
-  .info{font-size:14px}
-  .cards{grid-template-columns:1fr;gap:16px;margin-top:26px}
-  .card{padding:22px 18px 20px;gap:14px}
-  .card .ico{width:48px;height:48px}
-  .card .ico svg{width:28px;height:28px}
-  .card .lab{font-size:16px}
-  .card .desc{font-size:17px}
-  #bgmBtn{top:14px;right:12px;font-size:13px;padding:6px 12px}
-}
+  /* 바로가기 / 푸터 */
+  .go2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 30px; }
+  .go2 a { text-decoration: none; display: flex; gap: 18px; align-items: center; padding: 28px; border-radius: 18px; border: 1px solid var(--line);
+           background: var(--card); transition: .25s; }
+  .go2 a:hover { transform: translateY(-4px); border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.1); }
+  .go2 .ic { font-size: 48px; }
+  .go2 h3 { font-size: 24px; }
+  .go2 p { color: var(--muted); font-size: 15px; }
+  footer { text-align: center; color: var(--muted); font-size: 14px; padding: 60px 20px 50px; border-top: 1px solid var(--line); margin-top: 70px; }
+  footer b { color: #fff; }
 
-/* ---------- 움직임 줄이기 ---------- */
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition:none!important}
-  .rise{opacity:1}
-  .truckStop{transform:none}
-}
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; z-index: 60; pointer-events: none;
+           background: rgba(8,18,33,.92); border: 1px solid var(--line); padding: 10px 18px; border-radius: 999px; font-size: 14px; transition: .4s; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 900px) {
+    nav a.m:not(.go) { display: none; }
+    .g3, .g4 { grid-template-columns: 1fr 1fr; } .result { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    nav { padding: 10px 14px; } nav .brand span { display: none; } #music .lbl { display: none; }
+    .g2, .g3, .g4, .go2 { grid-template-columns: 1fr; }
+    .kpi .big { font-size: 64px; } .result .big { font-size: 48px; }
+    #hero { padding: 100px 22px 80px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
 </style>
 </head>
-<body class="locked">
-<div class="stripe top" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-<div class="stripe bot" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<body>
+<div id="sky"></div>
 
-<!-- ========== 입장 화면 ========== -->
-<section id="enter">
-  <svg class="art" viewBox="0 0 520 360" aria-hidden="true">
-    <circle cx="260" cy="165" r="132" fill="#fdecec"/>
-    <!-- 반짝이는 점 -->
-    <circle class="twinkle" cx="92" cy="70" r="7" fill="#f5a623"/>
-    <circle class="twinkle" style="animation-delay:.6s" cx="430" cy="58" r="6" fill="#2f8fd8"/>
-    <circle class="twinkle" style="animation-delay:1.2s" cx="458" cy="178" r="5" fill="#5ab031"/>
-    <circle class="twinkle" style="animation-delay:.9s" cx="66" cy="182" r="5" fill="#e52528"/>
-    <circle class="twinkle" style="animation-delay:1.6s" cx="372" cy="22" r="4" fill="#7d3b1f"/>
-    <circle class="twinkle" style="animation-delay:.3s" cx="150" cy="24" r="4" fill="#5ab031"/>
-    <!-- 로켓 -->
-    <g class="float">
-      <g transform="translate(262 158) rotate(38)">
-        <g class="flame"><path d="M-17 60 Q0 132 17 60 Z" fill="#f5a623"/><path d="M-9 60 Q0 104 9 60 Z" fill="#e52528"/></g>
-        <path d="M-28 18 L-60 66 L-28 56 Z" fill="#e52528"/>
-        <path d="M28 18 L60 66 L28 56 Z" fill="#e52528"/>
-        <path d="M0 -98 C36 -62 36 -12 30 60 L-30 60 C-36 -12 -36 -62 0 -98 Z" fill="#fff" stroke="#2f8fd8" stroke-width="5" stroke-linejoin="round"/>
-        <path d="M-21 -54 C-12 -64 12 -64 21 -54" fill="none" stroke="#2f8fd8" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="0" cy="-16" r="16" fill="#d8ecfb" stroke="#2f8fd8" stroke-width="5"/>
-        <rect x="-5" y="26" width="10" height="40" rx="4" fill="#e52528"/>
-      </g>
-    </g>
-    <!-- 도로 -->
-    <line x1="10" y1="336" x2="510" y2="336" stroke="#e3e6ee" stroke-width="4" stroke-linecap="round"/>
-    <line x1="280" y1="348" x2="510" y2="348" stroke="#e3e6ee" stroke-width="3" stroke-dasharray="14 12"/>
-    <!-- 택배 상자 3개 -->
-    <g>
-      <rect x="40" y="280" width="58" height="54" rx="4" fill="#c58b5a"/>
-      <rect x="64" y="280" width="10" height="54" fill="#f3dcc2"/>
-      <rect x="104" y="288" width="50" height="46" rx="4" fill="#e52528"/>
-      <rect x="124" y="288" width="10" height="46" fill="#f7b3b4"/>
-      <rect x="60" y="232" width="52" height="48" rx="4" fill="#a8693f"/>
-      <rect x="81" y="232" width="10" height="48" fill="#e8c7a6"/>
-    </g>
-    <!-- 배송 트럭 -->
-    <g class="driveIn">
-      <g transform="translate(318 250)">
-        <rect x="0" y="0" width="110" height="64" rx="6" fill="#2f8fd8"/>
-        <rect x="12" y="14" width="60" height="7" rx="3" fill="#fff" opacity=".8"/>
-        <rect x="12" y="28" width="38" height="6" rx="3" fill="#fff" opacity=".55"/>
-        <path d="M110 18 H146 L172 44 V64 H110 Z" fill="#e52528"/>
-        <path d="M120 26 H142 L158 42 H120 Z" fill="#fdecec"/>
-        <circle cx="34" cy="70" r="13" fill="#1f2533"/><circle cx="34" cy="70" r="5" fill="#e3e6ee"/>
-        <circle cx="144" cy="70" r="13" fill="#1f2533"/><circle cx="144" cy="70" r="5" fill="#e3e6ee"/>
-      </g>
-    </g>
-  </svg>
-  <h1>쿠팡 PBL [문제 2] 라스트마일 배송 지연</h1>
-  <p class="subtitle">무엇이 만들고 어떻게 막을까?</p>
-  <button id="enterBtn" type="button">▶ 입장하기</button>
-  <p class="hint">클릭하면 배경음악과 함께 시작합니다</p>
+<nav id="nav">
+  <a class="brand" href="#hero">🚚 <span>라스트마일 <b>배송 지연</b></span></a>
+  <a class="m" href="#problem">문제</a>
+  <a class="m" href="#analysis">분석 결과</a>
+  <a class="m" href="#solution">해결 방안</a>
+  <a class="m go book" href="ebook.html">📖 전자책</a>
+  <a class="m go video" href="motioneffect.html">🎬 모션 영상</a>
+  <button id="music" aria-pressed="false" title="배경음악 켜기/끄기"><span class="eq"><span></span><span></span><span></span></span><span class="lbl">배경음악</span></button>
+</nav>
+
+<!-- ========== 표지 ========== -->
+<header id="hero">
+  <div class="bg"></div>
+  <div class="hero-in">
+    <span class="tag">AI스마트워크 · 쿠팡 PBL 문제 2</span>
+    <h1>라스트마일 <em>배송 지연</em><br>원인 분석과 선제 대응 방안</h1>
+    <p class="sub">배송 20,000건 데이터로 지연 요인을 찾고, 쿠팡이 실행할 수 있는 개선안을 제안합니다.</p>
+    <div class="who">
+      <div><small>학과</small><b>융합관광경영</b></div>
+      <div><small>학번</small><b>20216619</b></div>
+      <div><small>이름</small><b>송성배</b></div>
+    </div>
+    <div class="cta">
+      <a class="book" href="ebook.html"><span class="ic">📖</span><span>전자책<small>분석 보고서를 책처럼 넘겨 보기</small></span></a>
+      <a class="video" href="motioneffect.html"><span class="ic">🎬</span><span>모션 영상<small>1분 8초 · 더빙·자막 포함</small></span></a>
+    </div>
+  </div>
+  <a class="scroll-hint" href="#problem">내용 보기</a>
+</header>
+
+<!-- ========== 문제 ========== -->
+<section class="sec" id="problem">
+  <div class="eyebrow">01 · PROBLEM</div>
+  <h2>로켓배송, 약속을 지키고 있을까?</h2>
+  <p class="lead">2026년 4~6월 배송 20,000건 가운데 2,115건이 약속 시간을 넘겼습니다. 지연된 배송은 평균 69분 늦게 도착했고, 지역에 따라 지연율이 크게 달랐습니다.</p>
+  <div class="grid g2">
+    <div class="card kpi reveal">
+      <h3>전체 배송 지연율</h3>
+      <div class="big coral" data-count="10.6" data-suffix="%">0%</div>
+      <p style="margin-top:10px">배송 <b style="color:#fff">10건 중 1건</b>이 늦게 도착 · 지연 2,115건 · 평균 69분 지연</p>
+    </div>
+    <div class="card reveal">
+      <h3>지역별 지연율</h3>
+      <p style="margin-bottom:16px">도서산간은 <b class="coral">3건 중 1건</b>이 늦습니다.</p>
+      <div class="bars" id="regionBars"></div>
+    </div>
+  </div>
 </section>
 
-<!-- ========== 홈 화면 ========== -->
-<button id="bgmBtn" type="button">♪ 음악 켬</button>
-<main id="home">
-  <svg class="hero rise" style="--d:0s" viewBox="0 0 900 200" aria-hidden="true">
-    <!-- 도로 -->
-    <rect x="0" y="168" width="900" height="8" rx="4" fill="#e3e6ee"/>
-    <line x1="0" y1="190" x2="900" y2="190" stroke="#e3e6ee" stroke-width="3" stroke-dasharray="18 14"/>
-    <!-- 택배 상자 더미 -->
-    <rect x="40" y="114" width="58" height="54" rx="4" fill="#c58b5a"/><rect x="64" y="114" width="10" height="54" fill="#f3dcc2"/>
-    <rect x="104" y="122" width="50" height="46" rx="4" fill="#e52528"/><rect x="124" y="122" width="10" height="46" fill="#f7b3b4"/>
-    <rect x="62" y="68" width="50" height="46" rx="4" fill="#a8693f"/><rect x="82" y="68" width="10" height="46" fill="#e8c7a6"/>
-    <!-- 시계 -->
-    <circle cx="760" cy="92" r="48" fill="#fff" stroke="#e52528" stroke-width="7"/>
-    <g stroke="#1f2533" stroke-width="4" stroke-linecap="round"><line x1="760" y1="52" x2="760" y2="58"/><line x1="800" y1="92" x2="794" y2="92"/><line x1="760" y1="132" x2="760" y2="126"/><line x1="720" y1="92" x2="726" y2="92"/></g>
-    <line x1="760" y1="92" x2="782" y2="102" stroke="#1f2533" stroke-width="5" stroke-linecap="round"/>
-    <line class="hand" x1="760" y1="92" x2="760" y2="60" stroke="#e52528" stroke-width="4" stroke-linecap="round"/>
-    <circle cx="760" cy="92" r="5" fill="#e52528"/>
-    <!-- 배송 트럭 (왼쪽에서 들어와 멈춤) -->
-    <g class="truckStop">
-      <g transform="translate(360 92)">
-        <rect x="0" y="0" width="120" height="66" rx="6" fill="#2f8fd8"/>
-        <rect x="14" y="14" width="64" height="7" rx="3" fill="#fff" opacity=".8"/>
-        <rect x="14" y="28" width="40" height="6" rx="3" fill="#fff" opacity=".55"/>
-        <path d="M120 18 H158 L186 46 V66 H120 Z" fill="#e52528"/>
-        <path d="M130 26 H154 L171 43 H130 Z" fill="#fdecec"/>
-        <circle cx="36" cy="72" r="13" fill="#1f2533"/><circle cx="36" cy="72" r="5" fill="#e3e6ee"/>
-        <circle cx="156" cy="72" r="13" fill="#1f2533"/><circle cx="156" cy="72" r="5" fill="#e3e6ee"/>
-      </g>
-    </g>
-  </svg>
-  <h1 class="rise" style="--d:.15s">쿠팡 PBL [문제 2] 라스트마일 배송 지연</h1>
-  <p class="subtitle rise" style="--d:.3s">무엇이 만들고 어떻게 막을까?</p>
-  <p class="info rise" style="--d:.45s">AI스마트워크 · 한림대학교 융합관광경영전공 · 20216619 송성배</p>
-  <div class="cards">
-    <a class="card rise" style="--d:.6s" href="./ebook.html">
-      <span class="ico"><svg viewBox="0 0 48 48" fill="none" stroke="#e52528" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M24 12C19 8 12 8 5 9v29c7-1 14-1 19 3 5-4 12-4 19-3V9c-7-1-14-1-19 3z"/><path d="M24 12v29"/></svg></span>
-      <span><span class="lab">[전자책]</span><span class="desc" style="display:block">로켓배송 라스트마일 지연 원인 분석 및 개선 방안</span></span>
-    </a>
-    <a class="card blue rise" style="--d:.75s" href="./motioneffect.html">
-      <span class="ico"><svg viewBox="0 0 48 48" fill="none" stroke="#2f8fd8" stroke-width="3" stroke-linejoin="round"><circle cx="24" cy="24" r="18"/><path d="M20 16l12 8-12 8z" fill="#2f8fd8"/></svg></span>
-      <span><span class="lab">[모션이펙트]</span><span class="desc" style="display:block">문제 설명과 분석보고서 기반 해결 방안 · 9장면 · 약 3분</span></span>
-    </a>
+<!-- ========== 분석 결과 ========== -->
+<section class="sec" id="analysis">
+  <div class="eyebrow">02 · ANALYSIS</div>
+  <h2>무엇이 지연을 만들까?</h2>
+  <p class="lead">교차표·카이제곱 검정, 다변량 로지스틱 회귀, 예측 모델 3종 비교와 SHAP 해석으로 지연 요인을 찾았습니다.</p>
+  <div class="grid g3">
+    <div class="card reveal">
+      <h3>지연 요인 중요도</h3>
+      <p style="margin-bottom:14px">SHAP 기준 순위</p>
+      <ol class="rank"><li>기사 1인당 배송지 수</li><li>배송지 간 거리</li><li>날씨 (폭우·눈)</li><li>지역</li><li>공동현관 출입 제한</li></ol>
+    </div>
+    <div class="card reveal">
+      <h3>배송지 수가 늘면 지연도 늘어</h3>
+      <p>기사 1명의 하루 배송지 수별 지연율</p>
+      <div class="vs" id="vs">
+        <div><b class="blue">5.7%</b><div class="col" data-h="27" style="background:var(--blue)"></div><p>200곳 이하</p></div>
+        <div><b class="coral">21.0%</b><div class="col" data-h="100" style="background:var(--coral)"></div><p>301곳 이상</p></div>
+      </div>
+    </div>
+    <div class="card reveal">
+      <h3>여기에 더해지는 요인</h3>
+      <p style="margin-bottom:10px">다른 조건을 통제한 뒤의 영향</p>
+      <span class="chip">🌧️ 폭우·눈 <b>×2.7</b></span>
+      <span class="chip">🔒 공동현관 <b>×1.8</b></span>
+      <span class="chip">📦 배송지 +50곳 <b>×1.73</b></span>
+      <p style="margin-top:14px">도서산간·읍면은 지역 자체보다 <b style="color:#fff">배송지 사이 거리</b>가 원인입니다.</p>
+    </div>
   </div>
-</main>
+  <div class="grid g2">
+    <div class="card myth reveal">
+      <h3 class="gold" style="font-size:15px">통념의 함정</h3>
+      <div class="q">“위탁 기사라서 늦는다?”</div>
+      <div class="a">진짜 원인 = <span class="gold">물량 배정</span></div>
+      <p style="margin-top:10px">위탁 기사는 하루 평균 <b style="color:#fff">261곳</b>, 직고용 기사는 <b style="color:#fff">210곳</b>을 배송합니다. 하루 <b class="gold">51곳</b>을 더 맡으니 지연이 많아 보일 뿐, 물량을 통제하면 고용 형태의 영향은 작습니다(오즈비 1.12).</p>
+    </div>
+    <div class="card loss reveal">
+      <h3 class="coral" style="font-size:15px">지연의 손실</h3>
+      <div class="grid g3" style="margin-top:12px;gap:12px">
+        <div><div class="stars">★★★☆☆</div><div class="big">4.7<span style="font-size:22px;color:var(--muted)">→</span><span class="coral">3.0</span></div><p>고객 평점</p></div>
+        <div><div class="big coral">×15</div><p>CS 불만율<br>2.8% → 41.7%</p></div>
+        <div><div class="big coral">50.3%</div><p>신선식품 지연 시 불만 접수율</p></div>
+      </div>
+      <p style="margin-top:14px">출발 전 정보만으로 만든 예측 모델(AUC 0.73)로 위험 점수 상위 20%만 관리해도 전체 지연의 47%를 잡아낼 수 있습니다.</p>
+    </div>
+  </div>
+</section>
 
-<script src="./bgm.js"></script>
+<!-- ========== 해결 방안 ========== -->
+<section class="sec" id="solution">
+  <div class="eyebrow">03 · SOLUTION</div>
+  <h2>쿠팡이 바꿀 수 있는 것</h2>
+  <p class="lead">분석 결과를 바탕으로 쿠팡이 실행할 수 있는 네 가지 방안을 제안하고, 로지스틱 회귀 모델로 효과를 시뮬레이션했습니다.</p>
+  <div class="grid g4">
+    <div class="card sol reveal"><span class="n">01</span><span class="ic">📦</span><h3>경력별 배송지 수 상한</h3><p>신입 200곳 · 그 외 270곳으로 상한을 두고 초과 물량은 자동 재배분</p><div class="eff">−11%<small>지연 감소</small></div></div>
+    <div class="card sol reveal"><span class="n">02</span><span class="ic">🔑</span><h3>공동현관 정보 사전 등록</h3><p>주문할 때 출입 방법을 입력받아 주소 DB에 저장·재사용</p><div class="eff">−5%<small>지연 감소</small></div></div>
+    <div class="card sol reveal"><span class="n">03</span><span class="ic">🌧️</span><h3>악천후 물량 사전 조정</h3><p>폭우·눈 예보와 연동해 물량을 20% 미리 줄이고 예비 인력 투입</p><div class="eff">−6%<small>지연 감소</small></div></div>
+    <div class="card sol reveal"><span class="n">04</span><span class="ic">🗺️</span><h3>도서산간 동선 단축</h3><p>권역 재설계와 마을 거점 운영, 현실적인 도착일 안내</p><div class="eff">−1%<small>지연 감소</small></div></div>
+  </div>
+  <div class="card result reveal">
+    <div>
+      <h3>네 가지 방안을 함께 시행하면</h3>
+      <div style="margin-top:10px"><span class="big coral" style="font-size:44px">10.6%</span><span class="arrow">→</span><span class="big green" data-count="8.3" data-from="10.6" data-suffix="%">10.6%</span></div>
+      <p style="margin-top:6px">지연율 2.3%p 감소</p>
+    </div>
+    <div>
+      <p>지연 건수</p>
+      <div class="big" style="font-size:40px">2,115건 → <span class="green">약 1,660건</span></div>
+      <p style="margin-top:8px;font-size:18px;color:#fff"><b class="green">약 460건(−22%)</b> 감소 · CS 불만 약 180건 감소</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 바로가기 ========== -->
+<section class="sec" id="more">
+  <div class="eyebrow">04 · MORE</div>
+  <h2>자세히 보기</h2>
+  <div class="go2">
+    <a href="ebook.html" class="reveal"><span class="ic">📖</span><span><h3>전자책</h3><p>표지·목차·본문·부록까지 분석 보고서 전체를 책처럼 넘겨 봅니다.</p></span></a>
+    <a href="motioneffect.html" class="reveal"><span class="ic">🎬</span><span><h3>모션 영상</h3><p>문제부터 해결 방안까지 6장면으로 설명하는 1분 8초 영상입니다.</p></span></a>
+  </div>
+</section>
+
+<footer>
+  <p><b>라스트마일 배송 지연 — 원인 분석과 선제 대응 방안</b></p>
+  <p>AI스마트워크 · 쿠팡 PBL 문제 2 · 2026년 2학기</p>
+  <p style="margin-top:6px">융합관광경영 · 20216619 · 송성배</p>
+</footer>
+<div id="toast">🎵 화면을 한 번 누르면 배경음악이 재생됩니다</div>
+
 <script>
-(function () {
-  var enter = document.getElementById('enter'), btn = document.getElementById('bgmBtn');
-  function ui() {
-    var on = window.BGM && BGM.isOn();
-    btn.textContent = on ? '♪ 음악 켬' : '♪ 음악 끔';
-    btn.classList.toggle('off', !on);
-  }
-  btn.onclick = function () { if (window.BGM) BGM.toggle(); ui(); };
-  document.getElementById('enterBtn').onclick = function () {
-    if (window.BGM && BGM.isOn()) BGM.start();   // 음악을 꺼 둔 사람은 꺼진 상태 유지
-    enter.classList.add('out');
-    document.body.classList.remove('locked');
-    document.body.classList.add('entered');
-    setTimeout(function () { enter.remove(); }, 650);
+const $ = id => document.getElementById(id);
+
+// ---------- 별 배경 ----------
+(() => { const s = $('sky'); for (let i = 0; i < 110; i++) { const d = document.createElement('i');
+  d.style.left = Math.random() * 100 + '%'; d.style.top = Math.random() * 100 + '%'; d.style.opacity = .2 + Math.random() * .6;
+  d.style.animationDelay = -Math.random() * 4 + 's'; s.appendChild(d); } })();
+
+// ---------- 지역 막대 ----------
+const REGIONS = [['서울도심', 8.3], ['수도권신도시', 7.4], ['지방광역시', 8.4], ['지방중소도시', 12.1], ['읍면농촌', 19.7], ['도서산간', 35.5]];
+$('regionBars').innerHTML = REGIONS.map(([n, v]) =>
+  `<div class="bar"><span>${n}</span><span class="tr"><span class="fill${v > 15 ? ' hot' : ''}" data-w="${v / 35.5 * 100}"></span></span><b>${v}%</b></div>`).join('');
+
+// ---------- 스크롤 등장 애니메이션 ----------
+function countUp(el) {
+  const to = +el.dataset.count, from = +(el.dataset.from || 0), suf = el.dataset.suffix || '', t0 = performance.now(), D = 1400;
+  const step = now => { const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = (from + (to - from) * e).toFixed(1) + suf; if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const el = e.target;
+  el.classList.add('in'); io.unobserve(el);
+  el.querySelectorAll('[data-count]').forEach(countUp);
+  el.querySelectorAll('.fill').forEach((f, i) => setTimeout(() => f.style.width = f.dataset.w + '%', 120 * i));
+  el.querySelectorAll('.col').forEach(c => c.style.height = c.dataset.h * 1.1 + 'px');
+}), { threshold: .25 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+// ---------- 메뉴 배경 ----------
+const nav = $('nav'); const onScroll = () => nav.classList.toggle('solid', scrollY > 40); addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+// ---------- 배경음악: 느린 피아노 + 패드 (비트 없음, 72BPM, 8마디 반복) ----------
+const actx = new (window.AudioContext || window.webkitAudioContext)();
+const out = actx.createGain(); out.gain.value = 0; out.connect(actx.destination);
+const LEVEL = 0.32;
+let musicOn = localStorage.getItem('site-bgm') !== '0', src = null;
+
+async function renderMusic() {
+  const sr = 44100, beat = 60 / 72, bar = beat * 4, BARS = 8, TAIL = 3.2;
+  const loopN = Math.round(bar * BARS * sr), oc = new OfflineAudioContext(2, loopN + Math.ceil(TAIL * sr), sr);
+  const master = oc.createGain(); master.connect(oc.destination);
+  const rev = oc.createConvolver(), ir = oc.createBuffer(2, Math.floor(sr * TAIL), sr);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.6); }
+  rev.buffer = ir; const wet = oc.createGain(); wet.gain.value = .45; rev.connect(wet).connect(master);
+  const tone = oc.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 2600; tone.connect(master); tone.connect(rev);
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const piano = (m, t, v, dur = 3) => {
+    const g = oc.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012);
+    g.gain.exponentialRampToValueAtTime(v * .35, t + .5); g.gain.exponentialRampToValueAtTime(.0005, t + dur); g.connect(tone);
+    [[1, 1], [2, .28], [3, .07], [4, .03]].forEach(([h, a]) => { const o = oc.createOscillator(), og = oc.createGain();
+      o.frequency.value = hz(m) * h; o.detune.value = (Math.random() - .5) * 5; og.gain.value = a; o.connect(og).connect(g); o.start(t); o.stop(t + dur + .05); });
   };
-  ui();
-})();
+  const pad = (ms, t, dur) => {
+    const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+    const g = oc.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.03, t + 1); g.gain.setValueAtTime(.03, t + dur - .8);
+    g.gain.linearRampToValueAtTime(0, t + dur + .4); lp.connect(g).connect(master); g.connect(rev);
+    ms.forEach(m => [-8, 8].forEach(dt => { const o = oc.createOscillator(); o.type = 'triangle'; o.frequency.value = hz(m); o.detune.value = dt;
+      o.connect(lp); o.start(t); o.stop(t + dur + .5); }));
+  };
+  // Fmaj7 – Em7 – Dm7 – Cmaj7 – Fmaj7 – Em7 – Dm7 – Gsus4
+  const prog = [[41, [57, 60, 64]], [40, [55, 59, 62]], [38, [57, 60, 62]], [36, [55, 59, 64]],
+                [41, [57, 60, 64]], [40, [55, 59, 62]], [38, [57, 60, 65]], [43, [55, 60, 62]]];
+  const mel = [76, 74, 72, 71, 69, 71, 72, 74];
+  prog.forEach(([b, ch], i) => {
+    const t = i * bar;
+    pad(ch, t, bar);
+    piano(b + 12, t, .16, 3.4);
+    ch.forEach((m, k) => piano(m, t + beat * (k + 1), .085, 2.6));
+    piano(mel[i], t + beat * .02, .1, 3.2);
+    if (i % 2 === 1) piano(mel[i] - 3 + (i === 7 ? 5 : 0), t + beat * 2.5, .06, 2.4);
+  });
+  const full = await oc.startRendering();
+  const buf = actx.createBuffer(2, loopN, sr);
+  let pk = 0;
+  for (let c = 0; c < 2; c++) { const s = full.getChannelData(c), d = buf.getChannelData(c);
+    d.set(s.subarray(0, loopN)); for (let i = loopN; i < s.length; i++) d[i - loopN] += s[i];
+    for (let i = 0; i < d.length; i += 3) pk = Math.max(pk, Math.abs(d[i])); }
+  if (pk) for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] /= pk; }
+  return buf;
+}
+const musicReady = renderMusic();
+
+async function startMusic() {
+  if (!musicOn) return;
+  try { await actx.resume(); } catch (e) {}
+  if (actx.state !== 'running') { $('toast').classList.add('show'); return; }
+  $('toast').classList.remove('show');
+  if (!src) { src = actx.createBufferSource(); src.buffer = await musicReady; src.loop = true; src.connect(out); src.start(); }
+  const t = actx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(LEVEL, t + 2);
+  updateMusicBtn();
+}
+function stopMusic() {
+  const t = actx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(0, t + .6);
+  updateMusicBtn();
+}
+function updateMusicBtn() {
+  const playing = musicOn && actx.state === 'running';
+  $('music').classList.toggle('on', playing); $('music').setAttribute('aria-pressed', playing);
+  $('music').querySelector('.lbl').textContent = musicOn ? '배경음악 켬' : '배경음악 끔';
+}
+$('music').onclick = e => { e.stopPropagation(); musicOn = !musicOn; localStorage.setItem('site-bgm', musicOn ? '1' : '0');
+  musicOn ? startMusic() : stopMusic(); updateMusicBtn(); };
+
+// 열자마자 자동재생 시도 → 브라우저가 막으면 첫 클릭/키 입력 때 재생
+musicReady.then(startMusic);
+const unlock = () => { if (musicOn && actx.state !== 'running') startMusic(); };
+['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, unlock, { capture: true }));
+// 다른 페이지로 갈 때·탭을 숨길 때 소리 정리
+document.addEventListener('visibilitychange', () => { if (document.hidden) actx.suspend(); else if (musicOn) startMusic(); });
+updateMusicBtn();
 </script>
 </body>
 </html>
