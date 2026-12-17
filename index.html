@@ -144,7 +144,8 @@
   @media (max-width: 600px) {
     nav { padding: 10px 14px; } nav .brand span { display: none; } #music .lbl { display: none; }
     .g2, .g3, .g4, .go2 { grid-template-columns: 1fr; }
-    .kpi .big { font-size: 64px; } .result .big { font-size: 48px; }
+    .kpi .big { font-size: 64px; } .result .big { font-size: 48px; } .result .big[style] { font-size: 30px !important; }
+    .result { padding: 22px; }
     #hero { padding: 100px 22px 80px; }
   }
   @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } html { scroll-behavior: auto; } }
@@ -177,7 +178,7 @@
     </div>
     <div class="cta">
       <a class="book" href="ebook.html"><span class="ic">📖</span><span>전자책<small>분석 보고서를 책처럼 넘겨 보기</small></span></a>
-      <a class="video" href="motioneffect.html"><span class="ic">🎬</span><span>모션 영상<small>1분 8초 · 더빙·자막 포함</small></span></a>
+      <a class="video" href="motioneffect.html"><span class="ic">🎬</span><span>모션 영상<small>1분 18초 · 더빙·자막 포함</small></span></a>
     </div>
   </div>
   <a class="scroll-hint" href="#problem">내용 보기</a>
@@ -252,24 +253,23 @@
 <!-- ========== 해결 방안 ========== -->
 <section class="sec" id="solution">
   <div class="eyebrow">03 · SOLUTION</div>
-  <h2>쿠팡이 바꿀 수 있는 것</h2>
-  <p class="lead">분석 결과를 바탕으로 쿠팡이 실행할 수 있는 네 가지 방안을 제안하고, 로지스틱 회귀 모델로 효과를 시뮬레이션했습니다.</p>
-  <div class="grid g4">
-    <div class="card sol reveal"><span class="n">01</span><span class="ic">📦</span><h3>경력별 배송지 수 상한</h3><p>신입 200곳 · 그 외 270곳으로 상한을 두고 초과 물량은 자동 재배분</p><div class="eff">−11%<small>지연 감소</small></div></div>
-    <div class="card sol reveal"><span class="n">02</span><span class="ic">🔑</span><h3>공동현관 정보 사전 등록</h3><p>주문할 때 출입 방법을 입력받아 주소 DB에 저장·재사용</p><div class="eff">−5%<small>지연 감소</small></div></div>
-    <div class="card sol reveal"><span class="n">03</span><span class="ic">🌧️</span><h3>악천후 물량 사전 조정</h3><p>폭우·눈 예보와 연동해 물량을 20% 미리 줄이고 예비 인력 투입</p><div class="eff">−6%<small>지연 감소</small></div></div>
-    <div class="card sol reveal"><span class="n">04</span><span class="ic">🗺️</span><h3>도서산간 동선 단축</h3><p>권역 재설계와 마을 거점 운영, 현실적인 도착일 안내</p><div class="eff">−1%<small>지연 감소</small></div></div>
+  <h2>추가 인력 없이, 지연을 만드는 장애물을 없앤다</h2>
+  <p class="lead">물량을 줄이려면 기사를 더 뽑아야 해 <b class="coral">인건비</b>가 늘어납니다. 그래서 물량 대신 지연을 만드는 장애물(출입 제한 · 먼 거리 · 늦어진 약속)을 없애는 세 가지 방안을 제안하고, 로지스틱 회귀 모델로 효과를 시뮬레이션했습니다.</p>
+  <div class="grid g3">
+    <div class="card sol reveal"><span class="n">01</span><span class="ic">🔑</span><h3>공동현관 디지털 출입 패스</h3><p>아파트 단지와 제휴해 배송 시간에만 쓰는 일회용 출입 코드를 기사 앱으로 발급</p><div class="eff">−4.9%<small>지연 감소 (−104건)</small></div></div>
+    <div class="card sol reveal"><span class="n">02</span><span class="ic">📮</span><h3>마을 거점 보관함</h3><p>도서산간·읍면 마을회관 등에 보관함을 두고 묶음 배송, 보관함 수령 고객에게 적립금. 도서산간 지연율 35.5% → 26.8%</p><div class="eff">−8.0%<small>지연 감소 (−169건)</small></div></div>
+    <div class="card sol reveal"><span class="n">03</span><span class="ic">🔔</span><h3>지연 선제 알림 + 신선식품 보상</h3><p>위험 상위 20% 주문을 추적하다 늦어질 게 확실하면 고객이 묻기 전에 새 도착 시간 안내, 신선식품은 적립금 지급</p><div class="eff">−12%<small>약속 위반 감소 (−253건)</small></div></div>
   </div>
   <div class="card result reveal">
     <div>
-      <h3>네 가지 방안을 함께 시행하면</h3>
-      <div style="margin-top:10px"><span class="big coral" style="font-size:44px">10.6%</span><span class="arrow">→</span><span class="big green" data-count="8.3" data-from="10.6" data-suffix="%">10.6%</span></div>
-      <p style="margin-top:6px">지연율 2.3%p 감소</p>
+      <h3>세 가지 방안을 함께 시행하면</h3>
+      <div style="margin-top:10px"><span class="big coral" style="font-size:44px">10.6%</span><span class="arrow">→</span><span class="big green" data-count="8.2" data-from="10.6" data-suffix="%">10.6%</span></div>
+      <p style="margin-top:6px">약속 위반율 2.4%p 감소 · 실제 지연은 약 13% 감소</p>
     </div>
     <div>
-      <p>지연 건수</p>
-      <div class="big" style="font-size:40px">2,115건 → <span class="green">약 1,660건</span></div>
-      <p style="margin-top:8px;font-size:18px;color:#fff"><b class="green">약 460건(−22%)</b> 감소 · CS 불만 약 180건 감소</p>
+      <p>약속 위반 건수</p>
+      <div class="big" style="font-size:40px">2,115건 → <span class="green">약 1,650건</span></div>
+      <p style="margin-top:8px;font-size:18px;color:#fff"><b class="green">약 469건(−22%)</b> 감소 · CS 불만 약 155건 감소 · <b class="green" style="white-space:nowrap">추가 기사 0명</b></p>
     </div>
   </div>
 </section>
@@ -280,7 +280,7 @@
   <h2>자세히 보기</h2>
   <div class="go2">
     <a href="ebook.html" class="reveal"><span class="ic">📖</span><span><h3>전자책</h3><p>표지·목차·본문·부록까지 분석 보고서 전체를 책처럼 넘겨 봅니다.</p></span></a>
-    <a href="motioneffect.html" class="reveal"><span class="ic">🎬</span><span><h3>모션 영상</h3><p>문제부터 해결 방안까지 6장면으로 설명하는 1분 8초 영상입니다.</p></span></a>
+    <a href="motioneffect.html" class="reveal"><span class="ic">🎬</span><span><h3>모션 영상</h3><p>문제부터 해결 방안까지 6장면으로 설명하는 1분 18초 영상입니다.</p></span></a>
   </div>
 </section>
 
